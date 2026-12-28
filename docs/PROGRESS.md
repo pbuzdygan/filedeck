@@ -271,6 +271,10 @@ Verification: formatting, `go mod verify`, `go vet`, all Go packages with the ra
 
 The test image built successfully. In an isolated container, Docker reported `healthy`, `/filedeck healthcheck` exited successfully, and executing `sh` reproduced the OCI runtime error reported by Contiwatch.
 
+The GitHub runner's slow-download test intermittently truncated the response. The test combined a short write deadline with client-side sleeps, which made it sensitive to scheduling and TCP buffering. The replacement exercises the public download handler and verifies that it sends the complete file across multiple writes and renews the write deadline before each one.
+
+Git ignores local review and cache directories at the repository root. The Docker build context uses an allowlist for the build instructions, module files and Go application source directories.
+
 ## Known limitations
 
 - Public links are read-only (no uploads through a link); search by name only (not by content); the operation history lives in the browser tab (not on the server).

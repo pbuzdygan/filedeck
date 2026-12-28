@@ -8,6 +8,7 @@ Changes to Filedeck described from the user's point of view: what you will see, 
 
 - Updated the server and its dependencies with security fixes, including protections against HTTP requests that can make the service unavailable.
 - Added maintenance instructions for checking Filedeck when the Contiwatch terminal reports a missing shell.
+- Local Docker builds skip test caches and other files outside the application sources.
 
 ### Bug Fixes
 

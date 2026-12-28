@@ -1,9 +1,7 @@
 package api
 
 import (
-	"crypto/tls"
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -167,38 +165,49 @@ func TestLinkPasswordAttemptsAreLimited(t *testing.T) {
 	}
 }
 
-// A download longer than the request timeout completes while data flows.
-func TestSlowDownloadIsNotCutOff(t *testing.T) {
+func TestPublicDownloadRenewsWriteDeadline(t *testing.T) {
 	f := setup(t)
-	data := strings.Repeat("0123456789abcdef", 256<<10) // 4 MiB
-	os.WriteFile(filepath.Join(f.root, "big.bin"), []byte(data), 0600)
-	token, _ := f.createLink(t, f.login(t, "reader"), "big.bin", "")
-	f.app.timeout = 500 * time.Millisecond
-	srv := httptest.NewUnstartedServer(f.app)
-	srv.StartTLS()
-	defer srv.Close()
-	req, _ := http.NewRequest("GET", srv.URL+"/api/public/"+token+"/content", nil)
-	req.Host = strings.TrimPrefix(publicOrigin, "https://")
-	c := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
-	resp, err := c.Do(req)
-	if err != nil {
+	data := strings.Repeat("0123456789abcdef", 8<<10)
+	if err := os.WriteFile(filepath.Join(f.root, "big.bin"), []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
-	start := time.Now()
-	got := 0
-	buf := make([]byte, 256<<10)
-	for {
-		n, err := io.ReadFull(resp.Body, buf)
-		got += n
-		if err != nil {
-			break
-		}
-		time.Sleep(100 * time.Millisecond)
+	token, _ := f.createLink(t, f.login(t, "reader"), "big.bin", "")
+	req := httptest.NewRequest(http.MethodGet, publicOrigin+"/api/public/"+token+"/content", nil)
+	w := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder(), t: t}
+	f.app.ServeHTTP(w, req)
+	status(t, w.ResponseRecorder, http.StatusOK)
+	if w.writes < 2 {
+		t.Fatalf("expected multiple streamed writes, got %d", w.writes)
 	}
-	if got != len(data) || time.Since(start) < time.Second {
-		t.Fatalf("received %d of %d bytes in %v", got, len(data), time.Since(start))
+	if w.Body.String() != data {
+		t.Fatalf("received %d bytes, want %d bytes of file content", w.Body.Len(), len(data))
 	}
+}
+
+type deadlineRecorder struct {
+	*httptest.ResponseRecorder
+	t         *testing.T
+	deadline  time.Time
+	deadlines int
+	writes    int
+}
+
+func (w *deadlineRecorder) SetWriteDeadline(deadline time.Time) error {
+	if deadline.IsZero() || deadline.Before(w.deadline) {
+		w.t.Fatalf("invalid write deadline %v after %v", deadline, w.deadline)
+	}
+	w.deadline = deadline
+	w.deadlines++
+	return nil
+}
+
+func (w *deadlineRecorder) Write(p []byte) (int, error) {
+	w.writes++
+	// ServeHTTP sets the first deadline. Each download write then renews it.
+	if w.deadlines != w.writes+1 {
+		w.t.Fatalf("write %d has %d deadline calls, want %d", w.writes, w.deadlines, w.writes+1)
+	}
+	return w.ResponseRecorder.Write(p)
 }
 
 func TestDeleteUserOverHTTP(t *testing.T) {

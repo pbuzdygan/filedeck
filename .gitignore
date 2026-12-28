@@ -6,6 +6,8 @@
 /reference/
 
 # Build and test output
+/.cache/
+/.review-*/
 /bin/
 /filedeck
 /demo/

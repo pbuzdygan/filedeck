@@ -45,6 +45,7 @@ The server is an LXC with 6 GB RAM, 3 CPUs and **no swap**. `/tmp` lives in RAM 
     golang:1.27.5-bookworm sh -c 'test -z "$(gofmt -l cmd internal)" && go vet ./... && go test ./...'
   ```
   Add `-race` when you change concurrency.
+- Keep Go caches outside the checkout under `~/.cache/filedeck-go`. When a tool needs a writable path inside the checkout, use the ignored root directory `.cache/` or an ignored `.review-*/` directory. Before committing, stage only the intended paths and check `git diff --cached --stat`.
 - Image: `docker build --memory 2g -t filedeck:local .`
 - Browser test:
   - script: `test/ui/smoke.mjs`, run with the `docker run` command from the `ui-test` target in the `Makefile` (the host has no `make`; it uses the prebuilt Playwright image with a 2 GB limit);
