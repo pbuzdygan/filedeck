@@ -7,6 +7,7 @@ This file is the single source of project context for agents. Read it at the sta
 - **Filedeck** (this repository, Go, Linux + Docker only) is a from-scratch, security-first successor to File Browser. Goal: close the bug classes behind the original's 62 GHSA advisories with a simpler design, not by porting code.
 - `reference/filebrowser/` is an archived fork of the original — **read-only, never modify it**; it is excluded from git (`.gitignore`), so it may not exist in another clone.
 - `docs/analysis/` — analysis of the original (functions, findings, design, advisory register).
+- `README.md` is for users only (what Filedeck is, installation, configuration, use) — keep it short. Technical details (security design, API, development, tests, releases) go into `docs/ARCHITECTURE.md`.
 - Filedeck directories are used at the same time by other applications and SMB/NFS shares: never overwrite, publish atomically, assume files change underneath.
 
 ## Language
@@ -27,7 +28,7 @@ This file is the single source of project context for agents. Read it at the sta
   - the `.filedeck` directory is unreachable.
 - **Changes:**
   - every feature gets Go tests;
-  - when a contract changes, update `docs/CONTRACT.md`;
+  - when a contract changes, update `docs/CONTRACT.md` (and `docs/ARCHITECTURE.md` when the API or design changes);
   - after a stage, add a section to `docs/PROGRESS.md`;
   - describe the effect on advisories in `docs/SECURITY.md`;
   - add a `CHANGELOG.md` entry under New Features, Improvements or Bug Fixes. Write it non-technically: what the user will see, use or notice.
@@ -41,9 +42,10 @@ The server is an LXC with 6 GB RAM, 3 CPUs and **no swap**. `/tmp` lives in RAM 
   docker run --rm --memory 2g --cpus 2 -u $(id -u):$(id -g) -v "$PWD":/src \
     -v ~/.cache/filedeck-go/mod:/go/pkg/mod -v ~/.cache/filedeck-go/build:/cache \
     -e GOCACHE=/cache -e GOFLAGS=-buildvcs=false -e HOME=/tmp -w /src \
-    golang:1.27.1-bookworm sh -c 'test -z "$(gofmt -l cmd internal)" && go vet ./... && go test ./...'
+    golang:1.27.5-bookworm sh -c 'test -z "$(gofmt -l cmd internal)" && go vet ./... && go test ./...'
   ```
   Add `-race` when you change concurrency.
+- Keep Go caches outside the checkout under `~/.cache/filedeck-go`. When a tool needs a writable path inside the checkout, use the ignored root directory `.cache/` or an ignored `.review-*/` directory. Before committing, stage only the intended paths and check `git diff --cached --stat`.
 - Image: `docker build --memory 2g -t filedeck:local .`
 - Browser test:
   - script: `test/ui/smoke.mjs`, run with the `docker run` command from the `ui-test` target in the `Makefile` (the host has no `make`; it uses the prebuilt Playwright image with a 2 GB limit);

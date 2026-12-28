@@ -193,13 +193,21 @@ func TestClientAddressBehindProxyForLimitsAndLogs(t *testing.T) {
 	if c := login("192.0.2.1", "10.0.0.2"); c != 403 {
 		t.Fatal(c)
 	}
+	const linkToken = "private-share-token"
+	for _, path := range []string{"/s/" + linkToken, "/api/public/" + linkToken + "/content"} {
+		r := httptest.NewRequest("GET", publicOrigin+path, nil)
+		r.RemoteAddr = "192.0.2.1:1234"
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, r)
+		status(t, w, 403)
+	}
 	out := logs.String()
 	for _, want := range []string{"msg=login_failed client=203.0.113.5 user=admin reason=password", "msg=rate_limited client=203.0.113.5", "msg=login_failed client=2001:db8:1:2::1", "msg=untrusted_proxy client=192.0.2.1", "set FILEDECK_PROXY_CIDR=192.0.2.1/32"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing %q in log:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "wrong-password-123") || strings.Contains(out, "198.51.100.7") {
+	if strings.Contains(out, "wrong-password-123") || strings.Contains(out, "198.51.100.7") || strings.Contains(out, linkToken) {
 		t.Fatal(out)
 	}
 }

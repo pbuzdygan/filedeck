@@ -2,10 +2,23 @@
 
 Changes to Filedeck described from the user's point of view: what you will see, what you can use, what changes in your work. Technical details and tests: [docs/PROGRESS.md](docs/PROGRESS.md), security: [docs/SECURITY.md](docs/SECURITY.md).
 
+## 0.1.2
+
+### Improvements
+
+- Updated the server and its dependencies with security fixes, including protections against HTTP requests that can make the service unavailable.
+- Added maintenance instructions for checking Filedeck when the Contiwatch terminal reports a missing shell.
+- Local Docker builds skip test caches and other files outside the application sources.
+
+### Bug Fixes
+
+- Private tokens from public sharing links no longer appear in Filedeck's logs when a connection comes from outside the configured reverse proxy.
+
 ## 0.1.1
 
 ### Improvements
 
+- **Shorter, clearer README** — it now answers only what Filedeck is, how to install and configure it with Docker Compose, and how to use it. Technical details moved to a separate architecture document.
 - **Simple setup behind Nginx Proxy Manager and other proxies** — two settings are enough: the address people open and the address of the proxy. Filedeck switches off its own certificate by itself, works with the usual "server IP and port" setup as well as with a proxy in the same Docker network, and when something does not match, the log says exactly what to put in the settings (and a wrong address in the browser tells you the right one).
 
 ## 0.1.0
