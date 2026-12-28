@@ -261,6 +261,16 @@ New tests: `TestSecretKeyProtectsTwoFactorSecrets`, `TestSecretKeyFromEnvironmen
 
 Verification: Go tests (also with `-race` for `api` and `identity`), `staticcheck`, `govulncheck`, browser test 27 steps without console or CSP errors; the security log checked on the test instance.
 
+## 0.1.2 — security and dependency review (2026-12-28)
+
+- Updated the build image and GitHub workflows to Go 1.27.5, and updated the bbolt, x/crypto, x/sys and x/term Go modules.
+- Removed request paths from `untrusted_proxy` security events to keep public link tokens out of the log. Extended the proxy regression test to cover the public page and content API.
+- Traced the Contiwatch terminal failure to Docker exec starting `sh` in the shell-free Filedeck image. Documented container logs and the direct Filedeck health probe as maintenance entry points.
+
+Verification: formatting, `go mod verify`, `go vet`, all Go packages with the race detector, and `govulncheck` v1.11.0 with no findings after the update. See [SECURITY.md](SECURITY.md#012-security-review-2026-12-28).
+
+The test image built successfully. In an isolated container, Docker reported `healthy`, `/filedeck healthcheck` exited successfully, and executing `sh` reproduced the OCI runtime error reported by Contiwatch.
+
 ## Known limitations
 
 - Public links are read-only (no uploads through a link); search by name only (not by content); the operation history lives in the browser tab (not on the server).

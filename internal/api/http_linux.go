@@ -197,7 +197,8 @@ func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	} else if a.proxy.IsValid() {
 		if !a.proxy.Contains(peer) {
 			// The most common setup mistake: tell the operator the exact value.
-			a.event(withClient(r, peer), slog.LevelWarn, "untrusted_proxy", "path", short(r.URL.Path),
+			// Public link tokens are carried in the request path.
+			a.event(withClient(r, peer), slog.LevelWarn, "untrusted_proxy",
 				"hint", "connection not from FILEDECK_PROXY_CIDR="+a.proxy.String()+"; if "+peer.String()+" is your reverse proxy, set FILEDECK_PROXY_CIDR="+peer.String()+"/"+strconv.Itoa(peer.BitLen()))
 			fail(w, 403, "untrusted_proxy")
 			return

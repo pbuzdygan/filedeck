@@ -18,6 +18,7 @@ Filedeck is a single Go binary (`cmd/filedeck`) with the web interface embedded 
 - State (sessions, uploads in progress, certificate) survives `docker compose down`/`up`.
 - First start: without an active administrator the service starts in setup mode and prints a random one-time setup code, which changes on every start and stops working once an administrator exists. Alternatively, with the service stopped: `printf '%s\n' 'password' | docker compose run --rm -T filedeck bootstrap admin`.
 - Account commands (`bootstrap`, `reset-password`, `reset-2fa`) require a stopped service — a running instance locks the state.
+- Container managers such as Contiwatch use Docker exec to start a shell. The final image uses `scratch` and ships only the Filedeck executable and mount points. To run a live health probe, execute `docker compose exec -T filedeck /filedeck healthcheck` from the host.
 - Every CLI flag has a `FILEDECK_<NAME>` equivalent (e.g. `FILEDECK_TLS_CERT`, `FILEDECK_TLS_KEY` for your own certificate); a flag takes precedence over the variable.
 
 ## TLS and origin
@@ -81,7 +82,7 @@ Sign-ins and security-relevant changes are written to the container log, one lin
 time=… level=WARN msg=login_failed client=203.0.113.5 user=anna reason=password
 ```
 
-Events: `login`, `login_failed` (`reason=password|code|code_locked`), `logout`, `rate_limited`, `reauth_failed`, `password_changed`, `password_reset`, `user_created`, `user_updated`, `user_deleted`, `setup_failed`, `setup_completed`, `totp_enabled`, `totp_disabled`, `totp_recovery_codes_renewed`, `totp_reset`, `link_created`, `link_revoked`, `link_unlock_failed`, `untrusted_proxy`. A sign-in with a recovery code is logged as a warning (`recovery_code=true`). For fail2ban or CrowdSec, match `msg=(login_failed|link_unlock_failed|setup_failed) client=<HOST>`.
+Events: `login`, `login_failed` (`reason=password|code|code_locked`), `logout`, `rate_limited`, `reauth_failed`, `password_changed`, `password_reset`, `user_created`, `user_updated`, `user_deleted`, `setup_failed`, `setup_completed`, `totp_enabled`, `totp_disabled`, `totp_recovery_codes_renewed`, `totp_reset`, `link_created`, `link_revoked`, `link_unlock_failed`, `untrusted_proxy`. The `untrusted_proxy` event omits request paths to protect link tokens. A sign-in with a recovery code is logged as a warning (`recovery_code=true`). For fail2ban or CrowdSec, match `msg=(login_failed|link_unlock_failed|setup_failed) client=<HOST>`.
 
 ## API
 
@@ -114,7 +115,7 @@ Every request other than GET/HEAD requires an `Origin` header equal to the origi
 
 ## Running without Docker (development)
 
-Requirements: Linux with `openat2` and `statx(STATX_MNT_ID)` (kernel 5.8 or newer), an accessible `/proc/self/fd`, Go 1.27.1, and a filesystem meeting the [requirements](#filesystem-requirements).
+Requirements: Linux with `openat2` and `statx(STATX_MNT_ID)` (kernel 5.8 or newer), an accessible `/proc/self/fd`, Go 1.27.5, and a filesystem meeting the [requirements](#filesystem-requirements).
 
 From the repository root:
 
@@ -153,7 +154,7 @@ go test -race -count=1 -timeout=120s ./...
 go test ./internal/storage -run='^$' -fuzz=FuzzValidPath -fuzztime=10s -parallel=2
 ```
 
-The race detector needs a C compiler; without one, use the `golang:1.27.1-bookworm` image. The `Makefile` also has `build`, `test`, `race`, `vet`, `fuzz` and `ui-test` targets.
+The race detector needs a C compiler; without one, use the `golang:1.27.5-bookworm` image. The `Makefile` also has `build`, `test`, `race`, `vet`, `fuzz` and `ui-test` targets.
 
 The browser test (Chromium through Playwright, in the prebuilt Playwright image) runs against a **throwaway** instance with empty volumes — it creates folders, files, links and the user `jan`. With an instance at `https://localhost:18443` and an administrator `admin`:
 

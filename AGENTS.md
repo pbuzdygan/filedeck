@@ -42,7 +42,7 @@ The server is an LXC with 6 GB RAM, 3 CPUs and **no swap**. `/tmp` lives in RAM 
   docker run --rm --memory 2g --cpus 2 -u $(id -u):$(id -g) -v "$PWD":/src \
     -v ~/.cache/filedeck-go/mod:/go/pkg/mod -v ~/.cache/filedeck-go/build:/cache \
     -e GOCACHE=/cache -e GOFLAGS=-buildvcs=false -e HOME=/tmp -w /src \
-    golang:1.27.1-bookworm sh -c 'test -z "$(gofmt -l cmd internal)" && go vet ./... && go test ./...'
+    golang:1.27.5-bookworm sh -c 'test -z "$(gofmt -l cmd internal)" && go vet ./... && go test ./...'
   ```
   Add `-race` when you change concurrency.
 - Image: `docker build --memory 2g -t filedeck:local .`

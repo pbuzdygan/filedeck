@@ -137,6 +137,8 @@ Proxy checklist:
 | Reset a forgotten password | `docker compose stop` → `printf '%s\n' 'new-password' \| docker compose run --rm -T filedeck reset-password admin` → `docker compose start` |
 | Turn off two-factor authentication for a user who lost their phone and recovery codes | `docker compose stop` → `docker compose run --rm filedeck reset-2fa admin` → `docker compose start` (or an administrator does it in **Users**) |
 
+**Contiwatch terminal.** The Filedeck image has no shell, so opening the Contiwatch terminal reports that `sh` is missing. Use the container's **Logs** view for diagnostics or run `docker compose exec -T filedeck /filedeck healthcheck` from the host to check the running service.
+
 **Your data** lives in two Docker volumes: `filedeck-data` (accounts, sessions, certificate) and `filedeck-files` ("My files"). Back up both. `docker compose down` keeps them; `docker compose down -v` deletes them.
 
 **Image versions.** `latest` is the current stable release (`1.0.0`, `1.1.0`, … for a fixed version); `dev_latest` follows the development branch. Images exist for `amd64` and `arm64`.

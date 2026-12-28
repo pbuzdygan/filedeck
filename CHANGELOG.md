@@ -2,6 +2,17 @@
 
 Changes to Filedeck described from the user's point of view: what you will see, what you can use, what changes in your work. Technical details and tests: [docs/PROGRESS.md](docs/PROGRESS.md), security: [docs/SECURITY.md](docs/SECURITY.md).
 
+## 0.1.2
+
+### Improvements
+
+- Updated the server and its dependencies with security fixes, including protections against HTTP requests that can make the service unavailable.
+- Added maintenance instructions for checking Filedeck when the Contiwatch terminal reports a missing shell.
+
+### Bug Fixes
+
+- Private tokens from public sharing links no longer appear in Filedeck's logs when a connection comes from outside the configured reverse proxy.
+
 ## 0.1.1
 
 ### Improvements

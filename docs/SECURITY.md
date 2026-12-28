@@ -97,8 +97,16 @@ GHSA-39cx-23x9-5c8p, GHSA-8c9q-7855-wfxq, GHSA-jvpw-637p-h3pw, GHSA-m93h-4hw7-5q
 
 | Advisory | Class | Status | Mechanism | Evidence |
 |---|---|---|---|---|
-| GHSA-6jqf-mv7m-3q7p | request smuggling in a dependency | ✅ | HTTP only from the Go standard library; `govulncheck`: the code calls no known vulnerability | `govulncheck` v1.8.0 |
+| GHSA-6jqf-mv7m-3q7p | request smuggling in a dependency | ✅ | The Go standard library implements HTTP. The Docker build and both GitHub workflows use Go 1.27.5. | See the 0.1.2 review below. |
 | GHSA-jj2r-455p-5gvf | unsafe file permissions | ✅ | state `0700`, databases `0600`, `.filedeck` `0700`, staging `0600`, configurable modes for new files; image without a shell, `read_only`, `cap_drop: ALL` | `TestStateIsPrivateLockedAndDisjoint`, `TestMkdirUsesConfiguredMode`, `TestUnsafeMetadataDirectoryIsRejected` |
+
+### 0.1.2 security review (2026-12-28)
+
+- Go 1.27.5 replaces Go 1.27.1 in the build image and GitHub workflows. Filedeck uses the standard HTTP/TLS server and decodes client JSON. The newer toolchain includes fixes for [HTTP/2 resource exhaustion](https://pkg.go.dev/vuln/GO-2026-6611) and [excessive resource use in JSON decoding](https://pkg.go.dev/vuln/GO-2026-7038). See the [Go release history](https://go.dev/doc/devel/release#go1.27.0) for the other standard-library and build-tool fixes.
+- Updated `bbolt` to 1.5.1, `x/crypto` to 0.62.0, `x/sys` to 0.51.0 and `x/term` to 0.49.0. The dependency review distinguishes packages linked into Filedeck from packages present only in module metadata. Filedeck uses Argon2 from `x/crypto`, and the baseline finding [GO-2026-5932](https://pkg.go.dev/vuln/GO-2026-5932) concerns the unused OpenPGP implementation.
+- `go mod verify` verified the downloaded modules. `govulncheck` v1.11.0 found no known vulnerabilities in the updated source scan, including the Go 1.27.5 standard library.
+- A rejected request from outside the configured proxy CIDR could put a public link token in the Filedeck log. The `untrusted_proxy` event now omits the path and preserves the peer address and configuration hint. `TestClientAddressBehindProxyForLimitsAndLogs` covers both public link page and API paths. Proxy access logs have their own configuration.
+- Reviewed the HTTP origin, CSRF, trusted proxy, security headers and container settings against the corresponding contract and tests. The final image uses `scratch` with the Filedeck binary. This accounts for the missing `sh` in Contiwatch's Docker exec terminal.
 
 ## Hardening before public exposure (stage 12)
 
